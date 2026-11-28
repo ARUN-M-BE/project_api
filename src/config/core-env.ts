@@ -10,7 +10,9 @@ const CoreEnvSchema = z.object({
   PORT: z.coerce.number().default(4000),
   ALLOWED_ORIGINS: z
     .string()
-    .default("http://localhost:3000,http://localhost:3001,https://music.arun-m.in,https://arun-m.in,https://dev.arun-m.in")
+    .default(
+      "http://localhost:3000,http://localhost:3001,https://music.arun-m.in,https://arun-m.in,https://dev.arun-m.in,https://api.arun-m.in,https://projectapi-ten.vercel.app"
+    )
     .transform((val) =>
       val
         .split(",")

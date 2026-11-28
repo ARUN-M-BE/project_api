@@ -37,7 +37,12 @@ export function originCheckMiddleware(req: Request, res: Response, next: NextFun
 
   if (origin) {
     const normalized = origin.replace(/\/$/, "");
-    if (!allowed.has(normalized)) {
+    const isAllowed =
+      allowed.has(normalized) ||
+      normalized.endsWith(".vercel.app") ||
+      normalized.endsWith(".arun-m.in");
+
+    if (!isAllowed) {
       res.status(403).json({
         success: false,
         error: "Forbidden: Origin not allowed",

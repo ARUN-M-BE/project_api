@@ -11,7 +11,11 @@ export function createCorsMiddleware() {
       // Allow requests with no origin (like mobile apps, curl, server-to-server)
       if (!origin) return callback(null, true);
       const normalizedOrigin = origin.replace(/\/$/, "");
-      if (allowedOrigins.has(normalizedOrigin)) {
+      if (
+        allowedOrigins.has(normalizedOrigin) ||
+        normalizedOrigin.endsWith(".vercel.app") ||
+        normalizedOrigin.endsWith(".arun-m.in")
+      ) {
         return callback(null, true);
       }
       return callback(null, false);

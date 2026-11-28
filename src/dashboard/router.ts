@@ -5,7 +5,7 @@ import { getSecretsDiagnostics } from "../config/secrets.js";
 
 export const dashboardRouter = Router();
 
-dashboardRouter.get(["/", "/dashboard"], (req: Request, res: Response) => {
+dashboardRouter.get(["/", "/dashboard", "/api", "/api/dashboard"], (req: Request, res: Response) => {
   const env = getCoreEnv();
   const memory = process.memoryUsage();
   const secretsDiag = getSecretsDiagnostics();

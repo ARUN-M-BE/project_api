@@ -102,9 +102,9 @@ export function createApp(): Express {
     });
   });
 
-  // Mount Module Routes
-  app.use("/music/api", musicRouter);
-  app.use("/arun/api", arunRouter);
+  // Mount Module Routes (accessible at both /<module>, /<module>/api, and /api/<module>)
+  app.use(["/music/api", "/music", "/api/music"], musicRouter);
+  app.use(["/arun/api", "/arun", "/api/arun"], arunRouter);
 
   // 404 and Error handling
   app.use(notFoundHandler);

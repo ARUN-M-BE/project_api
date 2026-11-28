@@ -5,6 +5,24 @@ import { createRateLimiter } from "../../middleware/rateLimit.js";
 
 export const musicRouter = Router();
 
+// Root API metadata
+musicRouter.get(["/", ""], (req, res) => {
+  res.json({
+    status: "ok",
+    module: "Good Music API",
+    version: "1.0.0",
+    docs: "/dashboard",
+    endpoints: {
+      health: `${req.baseUrl}/health`,
+      songs: `${req.baseUrl}/songs`,
+      albums: `${req.baseUrl}/albums`,
+      artists: `${req.baseUrl}/artists`,
+      search: `${req.baseUrl}/search`,
+      authConfig: `${req.baseUrl}/config/auth`,
+    },
+  });
+});
+
 // Rate limiters
 const generalLimiter = createRateLimiter({ windowMs: 60000, max: 120 });
 const authLimiter = createRateLimiter({ windowMs: 60000, max: 30 });
@@ -27,8 +45,8 @@ musicRouter.delete("/songs/:id", requireMusicAdmin, writeLimiter, MusicControlle
 musicRouter.post("/songs/bulk", requireMusicAdmin, writeLimiter, MusicController.bulkCreateSongs);
 musicRouter.post("/songs/:id/play", optionalMusicAuth, MusicController.playSong);
 
-// Search
-musicRouter.get("/music/search", generalLimiter, MusicController.search);
+// Search (supports both /search and /music/search)
+musicRouter.get(["/search", "/music/search"], generalLimiter, MusicController.search);
 
 // Albums & Artists
 musicRouter.get("/albums", generalLimiter, MusicController.getAlbums);

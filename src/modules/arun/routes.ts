@@ -5,6 +5,23 @@ import { createRateLimiter } from "../../middleware/rateLimit.js";
 
 export const arunRouter = Router();
 
+// Root API metadata
+arunRouter.get(["/", ""], (req, res) => {
+  res.json({
+    status: "ok",
+    module: "ARUN-2026 Developer Platform CMS API",
+    version: "1.0.0",
+    docs: "/dashboard",
+    endpoints: {
+      health: `${req.baseUrl}/health`,
+      bootstrap: `${req.baseUrl}/public/bootstrap`,
+      profile: `${req.baseUrl}/public/profile`,
+      projects: `${req.baseUrl}/public/projects`,
+      skills: `${req.baseUrl}/public/skills`,
+    },
+  });
+});
+
 const generalLimiter = createRateLimiter({ windowMs: 60000, max: 120 });
 const contactLimiter = createRateLimiter({ windowMs: 60000, max: 15 });
 const authLimiter = createRateLimiter({ windowMs: 60000, max: 20 });
