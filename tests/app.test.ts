@@ -74,6 +74,19 @@ describe("Unified API Server & Dashboard Contract Tests", () => {
     }
   });
 
+  it("provides ImageKit upload auth on GET /arun/api/admin/media/auth", async () => {
+    const res = await request(app)
+      .get("/arun/api/admin/media/auth")
+      .set("X-Requested-With", "fetch");
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.provider).toBe("imagekit");
+    expect(res.body).toHaveProperty("token");
+    expect(res.body).toHaveProperty("signature");
+    expect(res.body).toHaveProperty("publicKey");
+  });
+
   it("returns 404 for unknown endpoints", async () => {
     const res = await request(app).get("/unknown-nonexistent-route");
     expect(res.status).toBe(404);
