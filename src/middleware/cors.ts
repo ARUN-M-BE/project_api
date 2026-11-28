@@ -4,9 +4,10 @@ import { getCoreEnv } from "../config/core-env.js";
 export function createCorsMiddleware() {
   const env = getCoreEnv();
   const allowedOrigins = new Set(env.ALLOWED_ORIGINS);
+  const corsFn = typeof cors === "function" ? cors : (cors as any)?.default;
 
-  return cors({
-    origin: (origin, callback) => {
+  return corsFn({
+    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
       // Allow requests with no origin (like mobile apps, curl, server-to-server)
       if (!origin) return callback(null, true);
       const normalizedOrigin = origin.replace(/\/$/, "");

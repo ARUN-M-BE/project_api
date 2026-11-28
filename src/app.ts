@@ -17,16 +17,24 @@ export function createApp(): Express {
   app.set("trust proxy", 1);
 
   // Security headers with helmet
-  app.use(
-    helmet({
-      contentSecurityPolicy: false, // Managed per-module or client
-      crossOriginResourcePolicy: { policy: "cross-origin" },
-    })
-  );
+  const helmetMiddleware = typeof helmet === "function" ? helmet : (helmet as any)?.default;
+  if (helmetMiddleware) {
+    app.use(
+      helmetMiddleware({
+        contentSecurityPolicy: false, // Managed per-module or client
+        crossOriginResourcePolicy: { policy: "cross-origin" },
+      })
+    );
+  }
 
   // CORS and CSRF protections
   app.use(createCorsMiddleware());
-  app.use(cookieParser());
+  const cookieMiddleware = typeof cookieParser === "function" ? cookieParser : (cookieParser as any)?.default;
+  if (cookieMiddleware) {
+    app.use(cookieMiddleware());
+  } else {
+    app.use(cookieParser());
+  }
   app.use(requestIdMiddleware);
 
   // Body parser with 4MB limit (Vercel cap is 4.5MB)
