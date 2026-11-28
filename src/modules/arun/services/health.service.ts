@@ -9,7 +9,7 @@ export async function checkArunHealth(): Promise<{
   error?: string;
   integrations: {
     postgres: boolean;
-    s3: boolean;
+    imagekit: boolean;
     resend: boolean;
     monkeytype: boolean;
     ipstack: boolean;
@@ -36,7 +36,7 @@ export async function checkArunHealth(): Promise<{
     error: dbError,
     integrations: {
       postgres: dbStatus === "connected",
-      s3: Boolean(env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY),
+      imagekit: Boolean(env.IMAGEKIT_PUBLIC_KEY && env.IMAGEKIT_PRIVATE_KEY),
       resend: Boolean(env.RESEND_API_KEY),
       monkeytype: Boolean(env.MONKEYTYPE_APE_KEY),
       ipstack: Boolean(env.IPSTACK_API_KEY),

@@ -18,7 +18,7 @@ import {
   ARUN_ADMIN_COOKIE,
   type AuthenticatedArunRequest,
 } from "../auth/jwt.js";
-import { createPresignedUploadUrl } from "../integrations/s3.js";
+import { getArunImageKitAuth } from "../integrations/imagekit.js";
 import { getMonkeytypeStats, resolveGeoIp } from "../integrations/telemetry.js";
 import { fetchWithTimeout } from "../../../lib/http.js";
 import { safeWaitUntil } from "../../../lib/waitUntil.js";
@@ -461,15 +461,9 @@ export const ArunController = {
   },
 
   async presignMedia(req: Request, res: Response) {
-    const { filename, contentType } = req.body;
-    if (!filename || !contentType) {
-      res.status(400).json({ success: false, error: "Filename and contentType required" });
-      return;
-    }
-
     try {
-      const presigned = await createPresignedUploadUrl(filename, contentType);
-      res.json({ success: true, ...presigned });
+      const auth = getArunImageKitAuth();
+      res.json({ success: true, provider: "imagekit", ...auth });
     } catch (err) {
       res.status(500).json({ success: false, error: (err as Error).message });
     }

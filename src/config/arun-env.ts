@@ -8,12 +8,10 @@ const ArunEnvSchema = z.object({
   ADMIN_EMAIL: z.string().email().default("admin@arun-m.in"),
   ADMIN_PASSWORD: z.string().default("ChangeMe123!"),
 
-  // S3 Storage (Neon / AWS)
-  AWS_ACCESS_KEY_ID: z.string().optional(),
-  AWS_SECRET_ACCESS_KEY: z.string().optional(),
-  AWS_ENDPOINT_URL_S3: z.string().optional(),
-  AWS_REGION: z.string().default("ap-southeast-1"),
-  AWS_S3_BUCKET: z.string().default("arun-media"),
+  // ImageKit Media Uploading (shared platform CDN)
+  IMAGEKIT_PUBLIC_KEY: z.string().optional(),
+  IMAGEKIT_PRIVATE_KEY: z.string().optional(),
+  IMAGEKIT_URL_ENDPOINT: z.string().optional(),
 
   // Resend, Monkeytype, IPstack
   RESEND_API_KEY: z.string().optional(),
@@ -35,11 +33,9 @@ export function getArunEnv() {
       ADMIN_JWT_SECRET: readSecret("ADMIN_JWT_SECRET") || readSecret("AUTH_SECRET") || process.env.ADMIN_JWT_SECRET || process.env.AUTH_SECRET || "dev-arun-admin-jwt-secret-min-32-chars-key-1234567890",
       ADMIN_EMAIL: process.env.ADMIN_EMAIL || "admin@arun-m.in",
       ADMIN_PASSWORD: readSecret("ADMIN_PASSWORD") || process.env.ADMIN_PASSWORD || "ChangeMe123!",
-      AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID,
-      AWS_SECRET_ACCESS_KEY: readSecret("AWS_SECRET_ACCESS_KEY") || process.env.AWS_SECRET_ACCESS_KEY,
-      AWS_ENDPOINT_URL_S3: process.env.AWS_ENDPOINT_URL_S3,
-      AWS_REGION: process.env.AWS_REGION || "ap-southeast-1",
-      AWS_S3_BUCKET: process.env.AWS_S3_BUCKET || "arun-media",
+      IMAGEKIT_PUBLIC_KEY: process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY || process.env.IMAGEKIT_PUBLIC_KEY,
+      IMAGEKIT_PRIVATE_KEY: readSecret("IMAGEKIT_PRIVATE_KEY") || process.env.IMAGEKIT_PRIVATE_KEY,
+      IMAGEKIT_URL_ENDPOINT: process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT || process.env.IMAGEKIT_URL_ENDPOINT,
       RESEND_API_KEY: readSecret("RESEND_API_KEY") || process.env.RESEND_API_KEY,
       RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL || "Arun M <contact@arun-m.in>",
       RESEND_WEBHOOK_SECRET: readSecret("RESEND_WEBHOOK_SECRET") || process.env.RESEND_WEBHOOK_SECRET,

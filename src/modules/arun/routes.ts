@@ -40,6 +40,8 @@ arunRouter.post("/admin/projects", requireArunAdmin, ArunController.createAdminP
 arunRouter.put("/admin/projects/:id", requireArunAdmin, ArunController.updateAdminProject);
 arunRouter.delete("/admin/projects/:id", requireArunAdmin, ArunController.deleteAdminProject);
 
+arunRouter.get("/admin/media/auth", requireArunAdmin, ArunController.presignMedia);
+arunRouter.post("/admin/media/auth", requireArunAdmin, ArunController.presignMedia);
 arunRouter.post("/admin/media/presign", requireArunAdmin, ArunController.presignMedia);
 arunRouter.post("/admin/media", requireArunAdmin, ArunController.registerMedia);
 arunRouter.get("/admin/audit-log", requireArunAdmin, ArunController.getAuditLogs);
