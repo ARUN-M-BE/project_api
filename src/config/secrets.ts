@@ -57,7 +57,11 @@ export function readSecret(name: string): string | undefined {
       }
       return opened;
     } catch (err: unknown) {
-      throw new SecretsError(name, err instanceof Error ? err.message : String(err));
+      if (isStrictSecretsMode()) {
+        throw new SecretsError(name, err instanceof Error ? err.message : String(err));
+      }
+      console.warn(`[Secrets] Unable to decrypt secret "${name}" (master key missing or invalid); skipping.`);
+      return undefined;
     }
   }
 

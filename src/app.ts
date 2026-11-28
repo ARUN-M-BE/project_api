@@ -1,4 +1,5 @@
 import express, { type Express, type Request, type Response } from "express";
+import path from "node:path";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { requestIdMiddleware } from "./middleware/requestId.js";
@@ -9,6 +10,8 @@ import { notFoundHandler } from "./middleware/notFound.js";
 import { dashboardRouter } from "./dashboard/router.js";
 import { musicRouter } from "./modules/music/routes.js";
 import { arunRouter } from "./modules/arun/routes.js";
+import { checkMusicHealth } from "./modules/music/services/health.service.js";
+import { checkArunHealth } from "./modules/arun/services/health.service.js";
 
 export function createApp(): Express {
   const app = express();
@@ -47,7 +50,7 @@ export function createApp(): Express {
   app.use(express.urlencoded({ extended: true, limit: "4mb" }));
 
   // Static assets for dashboard custom CSS
-  app.use(express.static("public"));
+  app.use(express.static(path.resolve(process.cwd(), "public")));
 
   // CSRF verification on mutating methods
   app.use(originCheckMiddleware);
@@ -63,7 +66,6 @@ export function createApp(): Express {
     let arunError: string | null = null;
 
     try {
-      const { checkMusicHealth } = await import("./modules/music/services/health.service.js");
       const mStatus = await checkMusicHealth();
       musicOk = mStatus.status === "ok";
       if (!musicOk) musicError = mStatus.error ?? "Music database unhealthy";
@@ -72,7 +74,6 @@ export function createApp(): Express {
     }
 
     try {
-      const { checkArunHealth } = await import("./modules/arun/services/health.service.js");
       const aStatus = await checkArunHealth();
       arunOk = aStatus.status === "ok";
       if (!arunOk) arunError = aStatus.error ?? "Arun database unhealthy";

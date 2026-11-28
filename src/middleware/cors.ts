@@ -14,7 +14,7 @@ export function createCorsMiddleware() {
       if (allowedOrigins.has(normalizedOrigin)) {
         return callback(null, true);
       }
-      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+      return callback(null, false);
     },
     credentials: true,
     maxAge: 600, // Preflight cache 10 minutes
