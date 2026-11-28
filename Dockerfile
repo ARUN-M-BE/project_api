@@ -22,3 +22,4 @@ COPY --from=builder /app/src/modules/arun/db ./dist/src/modules/arun/db
 
 EXPOSE 4000
 CMD ["node", "dist/src/server.js"]
+
