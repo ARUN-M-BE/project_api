@@ -1,0 +1,43 @@
+import crypto from "node:crypto";
+import { getMusicEnv } from "../../../config/music-env.js";
+import { fetchWithTimeout } from "../../../lib/http.js";
+
+export function getImageKitAuth() {
+  const env = getMusicEnv();
+  if (!env.IMAGEKIT_PRIVATE_KEY || !env.IMAGEKIT_PUBLIC_KEY) {
+    throw new Error("ImageKit is not fully configured");
+  }
+
+  const token = crypto.randomUUID();
+  const expire = Math.floor(Date.now() / 1000) + 1800; // 30 minutes
+  const signature = crypto
+    .createHmac("sha1", env.IMAGEKIT_PRIVATE_KEY)
+    .update(token + expire)
+    .digest("hex");
+
+  return {
+    token,
+    expire,
+    signature,
+    publicKey: env.IMAGEKIT_PUBLIC_KEY,
+  };
+}
+
+export async function deleteFromImageKit(fileId: string): Promise<boolean> {
+  if (!fileId) return false;
+  const env = getMusicEnv();
+  if (!env.IMAGEKIT_PRIVATE_KEY) return false;
+
+  const authHeader = "Basic " + Buffer.from(env.IMAGEKIT_PRIVATE_KEY + ":").toString("base64");
+
+  try {
+    const res = await fetchWithTimeout(`https://api.imagekit.io/v1/files/${fileId}`, {
+      method: "DELETE",
+      headers: { Authorization: authHeader },
+      timeoutMs: 5000,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
