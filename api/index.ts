@@ -1,31 +1,58 @@
 import type { Request, Response } from "express";
-import { createApp } from "../src/app.js";
 
-let app: ReturnType<typeof createApp> | null = null;
-let initError: Error | null = null;
+let app: any = null;
 
-try {
-  app = createApp();
-} catch (err) {
-  initError = err instanceof Error ? err : new Error(String(err));
-  console.error("[Vercel Cold Start Error]:", initError);
-}
+export default async function handler(req: Request, res: Response) {
+  try {
+    if (!app) {
+      const { createApp } = await import("../src/app.js");
+      app = createApp();
+    }
 
-export default function handler(req: Request, res: Response) {
-  if (initError || !app) {
-    res.statusCode = 500;
-    res.setHeader("Content-Type", "application/json");
-    res.end(
-      JSON.stringify({
-        success: false,
-        error: "INITIALIZATION_FAILED",
-        message: initError ? initError.message : "App failed to initialize",
-      })
-    );
-    return;
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const done = () => {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      };
+
+      res.on("finish", done);
+      res.on("close", done);
+      res.on("error", (err) => {
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
+      });
+
+      app(req, res, (err?: unknown) => {
+        if (err && !settled) {
+          settled = true;
+          reject(err);
+        } else {
+          done();
+        }
+      });
+    });
+  } catch (err: unknown) {
+    const error = err instanceof Error ? err : new Error(String(err));
+    console.error("[Vercel Invocation Error]:", error);
+    if (!res.headersSent) {
+      res.statusCode = 500;
+      res.setHeader("Content-Type", "application/json");
+      res.end(
+        JSON.stringify({
+          success: false,
+          error: "FUNCTION_INVOCATION_FAILED",
+          message: error.message,
+          stack: error.stack,
+        })
+      );
+    }
   }
-
-  return app(req, res);
 }
+
 
 
