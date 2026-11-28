@@ -14,9 +14,10 @@ ENV NODE_ENV=production
 ENV PORT=4000
 
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/public ./public
 COPY --from=builder /app/src/modules/arun/db ./dist/src/modules/arun/db
 
 EXPOSE 4000
