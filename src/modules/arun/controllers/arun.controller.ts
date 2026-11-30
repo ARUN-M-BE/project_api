@@ -23,59 +23,41 @@ import { getMonkeytypeStats, resolveGeoIp } from "../integrations/telemetry.js";
 import { fetchWithTimeout } from "../../../lib/http.js";
 import { safeWaitUntil } from "../../../lib/waitUntil.js";
 import { getArunEnv } from "../../../config/arun-env.js";
-import { getCoreEnv } from "../../../config/core-env.js";
-
-async function logAudit(
-  userId: string | undefined,
-  action: string,
-  entity: string,
-  entityId?: string,
-  details?: Record<string, unknown>,
-  ipAddress?: string
-) {
-  safeWaitUntil(
-    (async () => {
-      try {
-        await arunDb.insert(schema.auditLog).values({
-          userId: userId || null,
-          action,
-          entity,
-          entityId: entityId || null,
-          details: details || null,
-          ipAddress: ipAddress || null,
-        });
-      } catch (err) {
-        console.warn("[auditLog] Failed to record audit log:", err);
-      }
-    })()
-  );
-}
-
-function triggerClientRevalidation() {
-  const coreEnv = getCoreEnv();
-  if (!coreEnv.ARUN_CLIENT_REVALIDATE_URL) return;
-
-  safeWaitUntil(
-    fetchWithTimeout(coreEnv.ARUN_CLIENT_REVALIDATE_URL, {
-      method: "POST",
-      headers: {
-        "x-revalidate-secret": coreEnv.REVALIDATE_SECRET,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ paths: ["/", "/projects", "/admin"] }),
-      timeoutMs: 4000,
-    }).catch((err) => console.warn("[Revalidate] Client webhook failed:", err))
-  );
-}
+import { computePageViewAnalytics } from "./arun.admin.js";
+import { logAudit, paginatedQuery, triggerClientRevalidation } from "./arun.crud.js";
 
 export const ArunController = {
   // ─── 1. Public Reads & Bootstrap ──────────────────────────
   async getBootstrap(req: Request, res: Response) {
     try {
-      const [settingsRows, navRows, sectionsRows] = await Promise.all([
+      const [
+        settingsRows,
+        navRows,
+        sectionsRows,
+        profileRows,
+        projectRows,
+        skillCatRows,
+        skillRows,
+        experienceRows,
+        educationRows,
+        certificationRows,
+        serviceRows,
+        testimonialRows,
+        socialRows,
+      ] = await Promise.all([
         arunDb.select().from(schema.siteSettings),
         arunDb.select().from(schema.navigation).where(eq(schema.navigation.status, "published")).orderBy(schema.navigation.sortOrder),
         arunDb.select().from(schema.websiteSections).where(eq(schema.websiteSections.status, "published")).orderBy(schema.websiteSections.sortOrder),
+        arunDb.select().from(schema.profile).where(eq(schema.profile.status, "published")).limit(1),
+        arunDb.select().from(schema.projects).where(eq(schema.projects.status, "published")).orderBy(schema.projects.sortOrder),
+        arunDb.select().from(schema.skillCategories).where(eq(schema.skillCategories.status, "published")).orderBy(schema.skillCategories.sortOrder),
+        arunDb.select().from(schema.skills).where(eq(schema.skills.status, "published")).orderBy(schema.skills.sortOrder),
+        arunDb.select().from(schema.experience).where(eq(schema.experience.status, "published")).orderBy(desc(schema.experience.startDate)),
+        arunDb.select().from(schema.education).where(eq(schema.education.status, "published")).orderBy(desc(schema.education.startDate)),
+        arunDb.select().from(schema.certifications).where(eq(schema.certifications.status, "published")).orderBy(desc(schema.certifications.issueDate)),
+        arunDb.select().from(schema.services).where(eq(schema.services.status, "published")).orderBy(schema.services.sortOrder),
+        arunDb.select().from(schema.testimonials).where(eq(schema.testimonials.status, "published")).orderBy(schema.testimonials.sortOrder),
+        arunDb.select().from(schema.socialLinks).where(eq(schema.socialLinks.status, "published")).orderBy(schema.socialLinks.sortOrder),
       ]);
 
       const settingsMap = settingsRows.reduce<Record<string, unknown>>((acc, row) => {
@@ -83,20 +65,50 @@ export const ArunController = {
         return acc;
       }, {});
 
+      const rawCategories = skillCatRows.length > 0 ? skillCatRows : fallbackSkillCategories;
+      const rawSkills = skillRows.length > 0 ? skillRows : fallbackSkills;
+      const skillCategories = rawCategories.map((cat) => ({
+        ...cat,
+        skills: rawSkills.filter((s) => (s as { categoryId?: string | null }).categoryId === cat.id),
+      }));
+
       res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
       res.json({
         success: true,
         settings: Object.keys(settingsMap).length > 0 ? settingsMap : fallbackSiteSettings,
         navigation: navRows.length > 0 ? navRows : fallbackNavigation,
         sections: sectionsRows.length > 0 ? sectionsRows : fallbackWebsiteSections,
+        profile: profileRows[0] ?? fallbackProfile,
+        projects: projectRows.length > 0 ? projectRows : fallbackProjects,
+        skillCategories,
+        experiences: experienceRows,
+        education: educationRows,
+        certifications: certificationRows,
+        services: serviceRows,
+        testimonials: testimonialRows,
+        socialLinks: socialRows.length > 0 ? socialRows : fallbackSocialLinks,
       });
     } catch {
+      const skillCategories = fallbackSkillCategories.map((cat) => ({
+        ...cat,
+        skills: fallbackSkills.filter((s) => (s as { categoryId?: string | null }).categoryId === cat.id),
+      }));
+      res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
       res.setHeader("X-Data-Source", "fallback");
       res.json({
         success: true,
         settings: fallbackSiteSettings,
         navigation: fallbackNavigation,
         sections: fallbackWebsiteSections,
+        profile: fallbackProfile,
+        projects: fallbackProjects,
+        skillCategories,
+        experiences: [],
+        education: [],
+        certifications: [],
+        services: [],
+        testimonials: [],
+        socialLinks: fallbackSocialLinks,
       });
     }
   },
@@ -322,6 +334,49 @@ export const ArunController = {
     res.status(204).end();
   },
 
+  async getPageViewAnalytics(req: Request, res: Response) {
+    try {
+      const data = await computePageViewAnalytics();
+      res.json({
+        success: true,
+        data: {
+          total: data.total,
+          today: data.today,
+          uniqueVisitors: data.uniqueVisitors,
+          topCountries: data.topCountries,
+          topPaths: data.topPaths,
+          daily: data.daily,
+        },
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: (err as Error).message });
+    }
+  },
+
+  async submitConsent(req: Request, res: Response) {
+    const { type, consentGiven, preferences } = req.body || {};
+    if (!type || typeof consentGiven !== "boolean") {
+      res.status(400).json({ success: false, error: "type and boolean consentGiven are required" });
+      return;
+    }
+
+    const clientIp = req.ip || req.socket.remoteAddress || null;
+    const userAgent = req.header("user-agent") || null;
+
+    try {
+      await arunDb.insert(schema.consentRecords).values({
+        type: String(type),
+        consentGiven,
+        preferences: preferences ?? null,
+        ipAddress: clientIp,
+        userAgent,
+      });
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ success: false, error: (err as Error).message });
+    }
+  },
+
   async getMonkeytype(req: Request, res: Response) {
     const stats = await getMonkeytypeStats();
     res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=180");
@@ -422,7 +477,12 @@ export const ArunController = {
   },
 
   async logout(req: Request, res: Response) {
-    res.clearCookie(ARUN_ADMIN_COOKIE, { path: "/" });
+    res.clearCookie(ARUN_ADMIN_COOKIE, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
     res.json({ success: true, message: "Logged out successfully" });
   },
 
@@ -463,7 +523,18 @@ export const ArunController = {
   async presignMedia(req: Request, res: Response) {
     try {
       const auth = getArunImageKitAuth();
-      res.json({ success: true, provider: "imagekit", ...auth });
+      const filename = String(req.body?.filename || `upload-${Date.now()}`);
+      const folder = String(req.body?.folder || "general").replace(/^\/+|\/+$/g, "");
+      const key = `${folder}/${filename}`;
+      const endpoint = auth.urlEndpoint.replace(/\/$/, "");
+      res.json({
+        success: true,
+        provider: "imagekit",
+        ...auth,
+        uploadUrl: auth.uploadUrl || "https://upload.imagekit.io/api/v1/files/upload",
+        publicUrl: endpoint ? `${endpoint}/${key}` : key,
+        key,
+      });
     } catch (err) {
       res.status(500).json({ success: false, error: (err as Error).message });
     }
@@ -480,8 +551,12 @@ export const ArunController = {
   },
 
   async getAuditLogs(req: Request, res: Response) {
-    const logs = await arunDb.select().from(schema.auditLog).orderBy(desc(schema.auditLog.createdAt)).limit(100);
-    res.json({ success: true, logs });
+    try {
+      const result = await paginatedQuery(schema.auditLog, desc(schema.auditLog.createdAt), req);
+      res.json({ success: true, ...result, logs: result.items });
+    } catch (err) {
+      res.status(500).json({ success: false, error: (err as Error).message });
+    }
   },
 
   async getHealth(req: Request, res: Response) {

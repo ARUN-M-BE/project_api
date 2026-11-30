@@ -9,7 +9,10 @@ const CSRF_EXEMPT_PATHS = [
   "/music/api/integrations/whatsapp/webhook",
   "/arun/api/webhooks/resend",
   "/arun/api/contact",
+  "/arun/api/consent",
+  "/arun/consent",
   "/arun/api/analytics/pageview",
+  "/arun/analytics/pageview",
 ];
 
 export function originCheckMiddleware(req: Request, res: Response, next: NextFunction) {

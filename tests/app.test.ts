@@ -48,13 +48,54 @@ describe("Unified API Server & Dashboard Contract Tests", () => {
     expect(res.header["set-cookie"]).toBeDefined();
   });
 
-  it("returns fallback or live bootstrap data on GET /arun/api/public/bootstrap", async () => {
+  it("returns expanded portfolio collections on GET /arun/api/public/bootstrap", async () => {
     const res = await request(app).get("/arun/api/public/bootstrap");
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body).toHaveProperty("settings");
-    expect(res.body).toHaveProperty("navigation");
-    expect(res.body).toHaveProperty("sections");
+    expect(res.header["cache-control"]).toContain("s-maxage=60");
+    for (const key of [
+      "settings",
+      "navigation",
+      "sections",
+      "profile",
+      "projects",
+      "skillCategories",
+      "experiences",
+      "education",
+      "certifications",
+      "services",
+      "testimonials",
+      "socialLinks",
+    ]) {
+      expect(res.body).toHaveProperty(key);
+    }
+  });
+
+  it("validates consent payload on POST /arun/api/consent", async () => {
+    const badRes = await request(app).post("/arun/api/consent").send({ type: "cookies" });
+    expect(badRes.status).toBe(400);
+    expect(badRes.body.success).toBe(false);
+  });
+
+  it("exposes integration health endpoints and presign media contract", async () => {
+    const [resendRes, upstashRes, presignRes] = await Promise.all([
+      request(app).get("/arun/api/integrations/resend"),
+      request(app).get("/arun/api/integrations/upstash"),
+      request(app)
+        .post("/arun/api/admin/media/presign")
+        .send({ filename: "hero.png", folder: "portfolio" })
+        .set("X-Requested-With", "fetch"),
+    ]);
+
+    expect(resendRes.status).toBe(200);
+    expect(resendRes.body.success).toBe(true);
+    expect(upstashRes.status).toBe(200);
+    expect(upstashRes.body.success).toBe(true);
+
+    expect(presignRes.status).toBe(200);
+    expect(presignRes.body).toHaveProperty("uploadUrl");
+    expect(presignRes.body).toHaveProperty("publicUrl");
+    expect(presignRes.body).toHaveProperty("key", "portfolio/hero.png");
   });
 
   it("handles contact form submission with validation", async () => {
