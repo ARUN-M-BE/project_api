@@ -173,6 +173,10 @@ const cached = globalThis.mongooseConn || { conn: null, promise: null };
 globalThis.mongooseConn = cached;
 
 export async function connectMongo(): Promise<typeof mongoose> {
+  if (mongoose.connection.readyState === 1) {
+    cached.conn = mongoose;
+    return mongoose;
+  }
   if (cached.conn) {
     return cached.conn;
   }
@@ -183,6 +187,7 @@ export async function connectMongo(): Promise<typeof mongoose> {
       bufferCommands: false,
       maxPoolSize: 10,
       serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
     });
   }
 

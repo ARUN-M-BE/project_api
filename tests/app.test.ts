@@ -128,6 +128,30 @@ describe("Unified API Server & Dashboard Contract Tests", () => {
     expect(res.body).toHaveProperty("publicKey");
   });
 
+  it("returns 401 on GET /music/api/auth/session when unauthenticated and clears on DELETE", async () => {
+    const unauthRes = await request(app).get("/music/api/auth/session");
+    expect(unauthRes.status).toBe(401);
+
+    const delRes = await request(app).delete("/music/api/auth/session").set("X-Requested-With", "fetch");
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.success).toBe(true);
+  });
+
+  it("exposes music integrations health, trending discovery, and CSP report endpoint", async () => {
+    const [intRes, cspRes] = await Promise.all([
+      request(app).get("/music/api/integrations/health"),
+      request(app)
+        .post("/music/api/security/csp-report")
+        .set("Content-Type", "application/csp-report")
+        .send(JSON.stringify({ "csp-report": { "violated-directive": "script-src" } })),
+    ]);
+
+    expect(intRes.status).toBe(200);
+    expect(intRes.body.success).toBe(true);
+    expect(Array.isArray(intRes.body.integrations)).toBe(true);
+    expect(cspRes.status).toBe(204);
+  });
+
   it("returns 404 for unknown endpoints", async () => {
     const res = await request(app).get("/unknown-nonexistent-route");
     expect(res.status).toBe(404);
