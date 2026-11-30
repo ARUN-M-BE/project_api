@@ -41,19 +41,25 @@ const generalLimiter = createRateLimiter({ windowMs: 60000, max: 120 });
 const contactLimiter = createRateLimiter({ windowMs: 60000, max: 15 });
 const authLimiter = createRateLimiter({ windowMs: 60000, max: 20 });
 
-// ─── Public Endpoints ─────────────────────────────────────
-arunRouter.get("/public/bootstrap", generalLimiter, ArunController.getBootstrap);
-arunRouter.get("/public/profile", generalLimiter, ArunController.getPublicProfile);
-arunRouter.get("/public/projects", generalLimiter, ArunController.getPublicProjects);
-arunRouter.get("/public/projects/:slug", generalLimiter, ArunController.getPublicProjectBySlug);
-arunRouter.get("/public/skills", generalLimiter, ArunController.getPublicSkills);
-arunRouter.get("/public/experience", generalLimiter, ArunController.getPublicExperience);
-arunRouter.get("/public/education", generalLimiter, ArunController.getPublicEducation);
-arunRouter.get("/public/certifications", generalLimiter, ArunController.getPublicCertifications);
-arunRouter.get("/public/services", generalLimiter, ArunController.getPublicServices);
-arunRouter.get("/public/testimonials", generalLimiter, ArunController.getPublicTestimonials);
-arunRouter.get("/public/social-links", generalLimiter, ArunController.getPublicSocialLinks);
-arunRouter.get("/public/legal/:slug", generalLimiter, ArunController.getPublicLegalDocument);
+// ─── Public Endpoints (mounted at both /public/* and /*) ─
+arunRouter.get(["/public/bootstrap", "/bootstrap"], generalLimiter, ArunController.getBootstrap);
+arunRouter.get(["/public/profile", "/profile"], generalLimiter, ArunController.getPublicProfile);
+arunRouter.get(["/public/projects", "/projects"], generalLimiter, ArunController.getPublicProjects);
+arunRouter.get(["/public/projects/:slug", "/projects/:slug"], generalLimiter, ArunController.getPublicProjectBySlug);
+arunRouter.get(["/public/skills", "/skills"], generalLimiter, ArunController.getPublicSkills);
+arunRouter.get(["/public/experience", "/experience"], generalLimiter, ArunController.getPublicExperience);
+arunRouter.get(["/public/education", "/education"], generalLimiter, ArunController.getPublicEducation);
+arunRouter.get(["/public/certifications", "/certifications"], generalLimiter, ArunController.getPublicCertifications);
+arunRouter.get(["/public/services", "/services"], generalLimiter, ArunController.getPublicServices);
+arunRouter.get(["/public/testimonials", "/testimonials"], generalLimiter, ArunController.getPublicTestimonials);
+arunRouter.get(["/public/social-links", "/social-links"], generalLimiter, ArunController.getPublicSocialLinks);
+arunRouter.get(["/public/navigation", "/navigation"], generalLimiter, ArunController.getPublicNavigation);
+arunRouter.get(["/public/sections", "/sections"], generalLimiter, ArunController.getPublicSections);
+arunRouter.get(["/public/settings", "/settings"], generalLimiter, ArunController.getPublicSettings);
+arunRouter.get(["/public/seo", "/seo"], generalLimiter, ArunController.getPublicSeo);
+arunRouter.get(["/public/seo/:page", "/seo/:page"], generalLimiter, ArunController.getPublicSeo);
+arunRouter.get(["/public/legal", "/legal"], generalLimiter, ArunController.getPublicLegalList);
+arunRouter.get(["/public/legal/:slug", "/legal/:slug"], generalLimiter, ArunController.getPublicLegalDocument);
 
 // ─── Contact, Consent & Telemetry ─────────────────────────
 arunRouter.post("/contact", contactLimiter, ArunController.submitContact);

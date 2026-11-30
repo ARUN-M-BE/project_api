@@ -233,6 +233,61 @@ export const ArunController = {
     }
   },
 
+  async getPublicNavigation(req: Request, res: Response) {
+    try {
+      const rows = await arunDb.select().from(schema.navigation).where(eq(schema.navigation.status, "published")).orderBy(schema.navigation.sortOrder);
+      res.json({ success: true, navigation: rows.length > 0 ? rows : fallbackNavigation });
+    } catch {
+      res.json({ success: true, navigation: fallbackNavigation });
+    }
+  },
+
+  async getPublicSections(req: Request, res: Response) {
+    try {
+      const rows = await arunDb.select().from(schema.websiteSections).where(eq(schema.websiteSections.status, "published")).orderBy(schema.websiteSections.sortOrder);
+      res.json({ success: true, sections: rows.length > 0 ? rows : fallbackWebsiteSections });
+    } catch {
+      res.json({ success: true, sections: fallbackWebsiteSections });
+    }
+  },
+
+  async getPublicSettings(req: Request, res: Response) {
+    try {
+      const rows = await arunDb.select().from(schema.siteSettings);
+      const settingsMap = rows.reduce<Record<string, unknown>>((acc, row) => {
+        acc[row.key] = row.value;
+        return acc;
+      }, {});
+      res.json({ success: true, settings: Object.keys(settingsMap).length > 0 ? settingsMap : fallbackSiteSettings });
+    } catch {
+      res.json({ success: true, settings: fallbackSiteSettings });
+    }
+  },
+
+  async getPublicSeo(req: Request, res: Response) {
+    const page = req.params.page || (req.query.page ? String(req.query.page) : undefined);
+    try {
+      if (page) {
+        const [row] = await arunDb.select().from(schema.seoMetadata).where(eq(schema.seoMetadata.page, page)).limit(1);
+        res.json({ success: true, seo: row || null });
+        return;
+      }
+      const rows = await arunDb.select().from(schema.seoMetadata);
+      res.json({ success: true, seo: rows });
+    } catch {
+      res.json({ success: true, seo: page ? null : [] });
+    }
+  },
+
+  async getPublicLegalList(req: Request, res: Response) {
+    try {
+      const rows = await arunDb.select().from(schema.legalDocuments).where(eq(schema.legalDocuments.status, "published"));
+      res.json({ success: true, documents: rows });
+    } catch {
+      res.json({ success: true, documents: [] });
+    }
+  },
+
   async getPublicLegalDocument(req: Request, res: Response) {
     const { slug } = req.params;
     try {
